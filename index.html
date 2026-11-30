@@ -4,140 +4,256 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shorts Maker</title>
+<title>AI Shorts Maker</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090e1b;color:#fff;font-family:Arial,sans-serif;padding:18px}
-header{text-align:center;padding:22px 0}
-.logo{font-size:30px;font-weight:bold;color:#38bdf8}
-header p{color:#9ba9c2}
+body{margin:0;padding:16px;background:#090e1b;color:white;font-family:Arial}
 .container{max-width:650px;margin:auto}
-.card{background:#151e31;border:1px solid #293750;border-radius:15px;padding:19px;margin-bottom:17px}
-h2{font-size:20px;margin-top:0}
-h3{font-size:16px}
-.muted{color:#aab6cc;font-size:14px;line-height:1.6}
-.upload{border:2px dashed #38bdf8;background:#101a2d;border-radius:13px;padding:27px 12px;text-align:center}
-.upload label{display:inline-block;background:#2563eb;padding:13px 20px;border-radius:9px;font-weight:bold}
-input[type=file]{display:none}
-video{width:100%;margin-top:15px;border-radius:10px}
-select{width:100%;padding:13px;background:#0b1426;color:white;border:1px solid #40516d;border-radius:8px;margin:8px 0 15px}
-label.field{display:block;font-size:14px;margin-top:12px}
-button{width:100%;padding:15px;border:0;border-radius:9px;background:#0284c7;color:white;font-size:16px;font-weight:bold;margin-top:10px}
-button:disabled{opacity:.5}
-.status{background:#101a2d;border-radius:9px;padding:13px;color:#38bdf8;font-size:14px;margin-top:12px}
-.tag{display:inline-block;background:#123a37;color:#6ee7b7;padding:5px 9px;border-radius:20px;font-size:12px}
+header{text-align:center;padding:20px}
+.logo{font-size:27px;font-weight:bold;color:#38bdf8}
+.card{background:#151e31;border:1px solid #293750;border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:19px}
+p{color:#aab6cc;font-size:14px;line-height:1.6}
+label{display:block;margin-top:13px;font-size:14px}
+input,select,textarea{width:100%;padding:13px;margin-top:7px;background:#0b1426;color:white;border:1px solid #40516d;border-radius:8px}
+textarea{min-height:130px;resize:vertical}
+button{width:100%;padding:14px;margin-top:12px;background:#0284c7;color:white;border:0;border-radius:9px;font-weight:bold;font-size:15px}
+video{width:100%;margin-top:12px;border-radius:10px}
+.status{padding:12px;background:#101a2d;border-radius:8px;margin-top:12px;color:#38bdf8;font-size:14px}
 </style>
 </head>
 <body>
 <header>
- <div class="logo">🎬 SHORTS MAKER</div>
- <p>Long Video से अपने Shorts बनाएं</p>
- <span class="tag">YOUR VIDEO • YOUR CHARACTERS</span>
+<div class="logo">🎬 AI SHORTS MAKER</div>
+<p>Script • Voice • Video • Shorts</p>
 </header>
-
 <main class="container">
- <section class="card">
-  <h2>📁 Upload Long Video</h2>
-  <p class="muted">अपनी वीडियो चुनें। पहले वीडियो का Preview देखें।</p>
-  <div class="upload">
-   <div style="font-size:40px">🎥</div>
-   <p>अपनी Long Video चुनें</p>
-   <label for="videoFile">Choose Video</label>
-   <input type="file" id="videoFile" accept="video/*">
-   <p id="fileName" class="muted">अभी कोई वीडियो नहीं चुनी गई</p>
-   <video id="preview" controls hidden></video>
-  </div>
- </section>
 
- <section class="card">
-  <h2>✂️ Shorts Settings</h2>
-  <label class="field">Video Format</label>
-  <select id="format">
-   <option value="9:16">9:16 Vertical Shorts</option>
-  </select>
-  <label class="field">Short की अधिकतम लंबाई</label>
-  <select id="duration">
-   <option value="30">30 Seconds</option>
-   <option value="45">45 Seconds</option>
-   <option value="60" selected>60 Seconds</option>
-  </select>
-  <label class="field">Hook Selection</label>
-  <select id="hook">
-   <option value="all">सभी अच्छे Hooks खोजें</option>
-   <option value="funny">मजेदार हिस्से</option>
-   <option value="interesting">दिलचस्प हिस्से</option>
-   <option value="story">कहानी के अच्छे हिस्से</option>
-  </select>
- </section>
+<section class="card">
+<h2>📁 Upload Video</h2>
+<input type="file" id="videoFile" accept="video/*">
+<video id="preview" controls hidden></video>
+<p id="fileName">Abhi video select nahi ki.</p>
+</section>
 
- <section class="card">
-  <h2>💬 Auto Captions</h2>
-  <p class="muted">Captions की भाषा चुनें।</p>
-  <select id="language">
-   <option value="hi">Hindi – हिंदी</option>
-   <option value="en">English</option>
-   <option value="both">Hindi + English</option>
-  </select>
-  <label class="field">Caption Style</label>
-  <select id="captionStyle">
-   <option>Bold White Captions</option>
-   <option>Yellow Highlight Captions</option>
-   <option>Simple Captions</option>
-  </select>
- </section>
+<section class="card">
+<h2>✍️ AI Script Generator</h2>
+<p>Apne video ka topic likho aur script taiyar karo.</p>
+<label>Video Topic</label>
+<input id="topic" placeholder="Jaise: Ek gareeb ladke ki kahani">
+<label>Script Language</label>
+<select id="scriptLang">
+<option value="hi">Hindi</option>
+<option value="en">English</option>
+</select>
+<label>Video Duration</label>
+<select id="scriptDuration">
+<option value="30">30 Seconds</option>
+<option value="45">45 Seconds</option>
+<option value="60">60 Seconds</option>
+</select>
+<button id="generate">Generate Script</button>
+<label>Generated Script</label>
+<textarea id="script" placeholder="Tumhari script yahan aayegi..."></textarea>
+<button id="copyScript">📋 Copy Script</button>
+</section>
 
- <section class="card">
-  <h2>🛡️ Copyright Safety</h2>
-  <p class="muted">वीडियो और Music के अधिकारों की जाँच के लिए Safety Check रखा जाएगा। किसी दूसरे के Copyright को हटाने या पहचान से बचने की सुविधा नहीं होगी।</p>
-  <select id="rights">
-   <option value="own">वीडियो मेरी खुद की है</option>
-   <option value="permission">मेरे पास इस्तेमाल की अनुमति है</option>
-   <option value="unsure">मुझे अधिकारों की जानकारी नहीं है</option>
-  </select>
- </section>
+<section class="card">
+<h2>🎙️ AI Voice Generator</h2>
+<label>Voice Language</label>
+<select id="voiceLang">
+<option value="hi">Hindi</option>
+<option value="en">English</option>
+</select>
+<label>Voice Gender</label>
+<select id="gender">
+<option value="female">Female Voice</option>
+<option value="male">Male Voice</option>
+</select>
+<label>Available Voice</label>
+<select id="voiceSelect"></select>
+<button id="refreshVoices">Refresh Voices</button>
+<button id="speak">▶ Preview Voice</button>
+<button id="stop">⏹ Stop Voice</button>
+<div id="voiceStatus" class="status">Voice select karo aur Preview dabao.</div>
+</section>
 
- <section class="card">
-  <h2>🚀 Create Your Shorts</h2>
-  <p class="muted">अच्छे Hooks खोजकर Shorts बनाने का Processing Engine अगले चरण में जोड़ा जाएगा।</p>
-  <button id="create" disabled>Find Hooks & Create Shorts</button>
-  <div id="status" class="status">पहले अपनी वीडियो Upload करें।</div>
- </section>
+<section class="card">
+<h2>✂️ Shorts Settings</h2>
+<label>Video Format</label>
+<select id="format">
+<option>9:16 Vertical Shorts</option>
+</select>
+<label>Maximum Duration</label>
+<select id="duration">
+<option>30 Seconds</option>
+<option>45 Seconds</option>
+<option>60 Seconds</option>
+</select>
+<label>Caption Language</label>
+<select id="captions">
+<option>Hindi</option>
+<option>English</option>
+<option>Hindi + English</option>
+</select>
+</section>
 
- <section class="card">
-  <h2>📥 Your Shorts</h2>
-  <p class="muted">आपके तैयार Shorts यहाँ दिखाई देंगे और डाउनलोड किए जा सकेंगे।</p>
-  <div id="results" class="muted">अभी कोई Short तैयार नहीं है।</div>
- </section>
+<section class="card">
+<h2>🚀 Create Shorts</h2>
+<button id="create">Create My Shorts</button>
+<div id="status" class="status">
+Video processing backend abhi connect nahi hai.
+</div>
+</section>
 </main>
 
 <script>
-const fileInput=document.getElementById('videoFile');
-const preview=document.getElementById('preview');
-const fileName=document.getElementById('fileName');
-const create=document.getElementById('create');
-const status=document.getElementById('status');
-let videoURL=null;
+const $ = id => document.getElementById(id);
+let videoURL = null;
+let voices = [];
 
-fileInput.addEventListener('change',()=>{
- const file=fileInput.files[0];
- if(!file)return;
- if(!file.type.startsWith('video/')){
-  status.textContent='कृपया सही Video File चुनें।';
-  return;
- }
- if(videoURL)URL.revokeObjectURL(videoURL);
- videoURL=URL.createObjectURL(file);
- preview.src=videoURL;
- preview.hidden=false;
- fileName.textContent='Selected: '+file.name;
- create.disabled=false;
- status.textContent='वीडियो चुनी गई है। Processing Engine अभी जोड़ना बाकी है।';
+$('videoFile').addEventListener('change', () => {
+ const file = $('videoFile').files[0];
+ if (!file) return;
+ if (videoURL) URL.revokeObjectURL(videoURL);
+ videoURL = URL.createObjectURL(file);
+ $('preview').src = videoURL;
+ $('preview').hidden = false;
+ $('fileName').textContent = file.name;
 });
 
-create.addEventListener('click',()=>{
- status.textContent='अभी Hook Finder और Video Processing Server कनेक्ट नहीं हैं। इन्हें अगले चरण में बनाएँगे।';
+$('generate').addEventListener('click', () => {
+ const topic = $('topic').value.trim();
+ const lang = $('scriptLang').value;
+ if (!topic) {
+  alert('Pehle video topic likho.');
+  return;
+ }
+ if (lang === 'hi') {
+  $('script').value =
+`क्या आपने कभी सोचा है ${topic} के बारे में?
+
+आज हम जानेंगे एक ऐसी बात जो आपको हैरान कर देगी।
+
+इस कहानी में एक खास सीख छिपी हुई है।
+इसे अंत तक जरूर देखिए।
+
+अगर आपको यह वीडियो पसंद आए तो Like और Subscribe जरूर करें।`;
+ } else {
+  $('script').value =
+`Have you ever wondered about ${topic}?
+
+Today we are going to discover something amazing.
+
+There is an important lesson hidden in this story.
+Watch until the end.
+
+If you enjoyed this video, please Like and Subscribe!`;
+ }
+ $('voiceStatus').textContent = 'Script ready! Ab apni voice select karo.';
+});
+
+$('copyScript').addEventListener('click', async () => {
+ if (!$('script').value.trim()) {
+  alert('Pehle script generate karo.');
+  return;
+ }
+ try {
+  await navigator.clipboard.writeText($('script').value);
+  alert('Script copied!');
+ } catch {
+  $('script').select();
+  alert('Script select ho gayi. Copy option use karo.');
+ }
+});
+
+function loadVoices() {
+ if (!window.speechSynthesis) return;
+ voices = window.speechSynthesis.getVoices();
+ const lang = $('voiceLang').value;
+ const gender = $('gender').value;
+ const select = $('voiceSelect');
+ select.innerHTML = '';
+
+ const langVoices = voices.filter(v =>
+  lang === 'hi'
+   ? v.lang.toLowerCase().startsWith('hi')
+   : v.lang.toLowerCase().startsWith('en')
+ );
+
+ const hints = gender === 'female'
+  ? ['female','woman','zira','samantha','susan','eva','heera']
+  : ['male','man','david','mark','daniel','ravi'];
+
+ let preferred = langVoices.filter(v =>
+  hints.some(h => v.name.toLowerCase().includes(h))
+ );
+ if (!preferred.length) preferred = langVoices;
+
+ preferred.forEach(voice => {
+  const option = document.createElement('option');
+  option.value = voices.indexOf(voice);
+  option.textContent = voice.name + ' (' + voice.lang + ')';
+  select.appendChild(option);
+ });
+
+ if (!preferred.length) {
+  const option = document.createElement('option');
+  option.textContent = 'Is language ki voice available nahi hai';
+  option.value = '';
+  select.appendChild(option);
+ }
+
+ $('voiceStatus').textContent = preferred.length
+  ? 'Available voices: ' + preferred.length
+  : 'Is language ki voice browser mein nahi mili.';
+}
+
+$('voiceLang').addEventListener('change', loadVoices);
+$('gender').addEventListener('change', loadVoices);
+$('refreshVoices').addEventListener('click', loadVoices);
+
+if ('speechSynthesis' in window) {
+ loadVoices();
+ window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+$('speak').addEventListener('click', () => {
+ const text = $('script').value.trim();
+ if (!text) {
+  alert('Pehle script generate ya paste karo.');
+  return;
+ }
+ if (!window.speechSynthesis) {
+  alert('Is browser mein voice feature available nahi hai.');
+  return;
+ }
+ const index = Number($('voiceSelect').value);
+ const voice = voices[index];
+ if (!voice) {
+  alert('Voice available nahi hai. Refresh Voices dabao.');
+  return;
+ }
+ window.speechSynthesis.cancel();
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.voice = voice;
+ utterance.rate = 0.95;
+ utterance.pitch = 1;
+ window.speechSynthesis.speak(utterance);
+ $('voiceStatus').textContent = 'Voice playing...';
+});
+
+$('stop').addEventListener('click', () => {
+ if (window.speechSynthesis) {
+  window.speechSynthesis.cancel();
+  $('voiceStatus').textContent = 'Voice stopped.';
+ }
+});
+
+$('create').addEventListener('click', () => {
+ $('status').textContent =
+ 'Video processing server abhi connect karna baaki hai. Script aur voice preview abhi use kar sakte ho.';
 });
 </script>
 </body>
 </html>
-<!-- Website update -->
