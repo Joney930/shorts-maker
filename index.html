@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shorts Maker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e1b;color:#fff;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:22px 0}
+.logo{font-size:30px;font-weight:bold;color:#38bdf8}
+header p{color:#9ba9c2}
+.container{max-width:650px;margin:auto}
+.card{background:#151e31;border:1px solid #293750;border-radius:15px;padding:19px;margin-bottom:17px}
+h2{font-size:20px;margin-top:0}
+h3{font-size:16px}
+.muted{color:#aab6cc;font-size:14px;line-height:1.6}
+.upload{border:2px dashed #38bdf8;background:#101a2d;border-radius:13px;padding:27px 12px;text-align:center}
+.upload label{display:inline-block;background:#2563eb;padding:13px 20px;border-radius:9px;font-weight:bold}
+input[type=file]{display:none}
+video{width:100%;margin-top:15px;border-radius:10px}
+select{width:100%;padding:13px;background:#0b1426;color:white;border:1px solid #40516d;border-radius:8px;margin:8px 0 15px}
+label.field{display:block;font-size:14px;margin-top:12px}
+button{width:100%;padding:15px;border:0;border-radius:9px;background:#0284c7;color:white;font-size:16px;font-weight:bold;margin-top:10px}
+button:disabled{opacity:.5}
+.status{background:#101a2d;border-radius:9px;padding:13px;color:#38bdf8;font-size:14px;margin-top:12px}
+.tag{display:inline-block;background:#123a37;color:#6ee7b7;padding:5px 9px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">🎬 SHORTS MAKER</div>
+ <p>Long Video से अपने Shorts बनाएं</p>
+ <span class="tag">YOUR VIDEO • YOUR CHARACTERS</span>
+</header>
+
+<main class="container">
+ <section class="card">
+  <h2>📁 Upload Long Video</h2>
+  <p class="muted">अपनी वीडियो चुनें। पहले वीडियो का Preview देखें।</p>
+  <div class="upload">
+   <div style="font-size:40px">🎥</div>
+   <p>अपनी Long Video चुनें</p>
+   <label for="videoFile">Choose Video</label>
+   <input type="file" id="videoFile" accept="video/*">
+   <p id="fileName" class="muted">अभी कोई वीडियो नहीं चुनी गई</p>
+   <video id="preview" controls hidden></video>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>✂️ Shorts Settings</h2>
+  <label class="field">Video Format</label>
+  <select id="format">
+   <option value="9:16">9:16 Vertical Shorts</option>
+  </select>
+  <label class="field">Short की अधिकतम लंबाई</label>
+  <select id="duration">
+   <option value="30">30 Seconds</option>
+   <option value="45">45 Seconds</option>
+   <option value="60" selected>60 Seconds</option>
+  </select>
+  <label class="field">Hook Selection</label>
+  <select id="hook">
+   <option value="all">सभी अच्छे Hooks खोजें</option>
+   <option value="funny">मजेदार हिस्से</option>
+   <option value="interesting">दिलचस्प हिस्से</option>
+   <option value="story">कहानी के अच्छे हिस्से</option>
+  </select>
+ </section>
+
+ <section class="card">
+  <h2>💬 Auto Captions</h2>
+  <p class="muted">Captions की भाषा चुनें।</p>
+  <select id="language">
+   <option value="hi">Hindi – हिंदी</option>
+   <option value="en">English</option>
+   <option value="both">Hindi + English</option>
+  </select>
+  <label class="field">Caption Style</label>
+  <select id="captionStyle">
+   <option>Bold White Captions</option>
+   <option>Yellow Highlight Captions</option>
+   <option>Simple Captions</option>
+  </select>
+ </section>
+
+ <section class="card">
+  <h2>🛡️ Copyright Safety</h2>
+  <p class="muted">वीडियो और Music के अधिकारों की जाँच के लिए Safety Check रखा जाएगा। किसी दूसरे के Copyright को हटाने या पहचान से बचने की सुविधा नहीं होगी।</p>
+  <select id="rights">
+   <option value="own">वीडियो मेरी खुद की है</option>
+   <option value="permission">मेरे पास इस्तेमाल की अनुमति है</option>
+   <option value="unsure">मुझे अधिकारों की जानकारी नहीं है</option>
+  </select>
+ </section>
+
+ <section class="card">
+  <h2>🚀 Create Your Shorts</h2>
+  <p class="muted">अच्छे Hooks खोजकर Shorts बनाने का Processing Engine अगले चरण में जोड़ा जाएगा।</p>
+  <button id="create" disabled>Find Hooks & Create Shorts</button>
+  <div id="status" class="status">पहले अपनी वीडियो Upload करें।</div>
+ </section>
+
+ <section class="card">
+  <h2>📥 Your Shorts</h2>
+  <p class="muted">आपके तैयार Shorts यहाँ दिखाई देंगे और डाउनलोड किए जा सकेंगे।</p>
+  <div id="results" class="muted">अभी कोई Short तैयार नहीं है।</div>
+ </section>
+</main>
+
+<script>
+const fileInput=document.getElementById('videoFile');
+const preview=document.getElementById('preview');
+const fileName=document.getElementById('fileName');
+const create=document.getElementById('create');
+const status=document.getElementById('status');
+let videoURL=null;
+
+fileInput.addEventListener('change',()=>{
+ const file=fileInput.files[0];
+ if(!file)return;
+ if(!file.type.startsWith('video/')){
+  status.textContent='कृपया सही Video File चुनें।';
+  return;
+ }
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+ preview.src=videoURL;
+ preview.hidden=false;
+ fileName.textContent='Selected: '+file.name;
+ create.disabled=false;
+ status.textContent='वीडियो चुनी गई है। Processing Engine अभी जोड़ना बाकी है।';
+});
+
+create.addEventListener('click',()=>{
+ status.textContent='अभी Hook Finder और Video Processing Server कनेक्ट नहीं हैं। इन्हें अगले चरण में बनाएँगे।';
+});
+</script>
+</body>
+</html>
