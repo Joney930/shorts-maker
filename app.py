@@ -1,10 +1,14 @@
+
 import os
 import re
+import json
+import time
 import shutil
 import tempfile
 import zipfile
 import subprocess
 
+from google import genai
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -20,31 +24,162 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-FFMPEG = None
-
 def get_ffmpeg():
-    global FFMPEG
-    if FFMPEG is None:
-        import imageio_ffmpeg
-        FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-    return FFMPEG
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
 
 @app.get("/")
 def home():
-    return {"status": "online", "message": "AI Shorts Backend Running"}
+    return {"status": "online", "message": "AI Hook Shorts Running"}
+
+def get_duration(ffmpeg, path):
+    result = subprocess.run(
+        [ffmpeg, "-i", path],
+        capture_output=True,
+        text=True,
+        timeout=60
+    )
+    match = re.search(
+        r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)",
+        result.stderr
+    )
+    if not match:
+        raise Exception("Video duration could not be read.")
+
+    h, m, s = match.groups()
+    return int(h) * 3600 + int(m) * 60 + float(s)
+
+def analyze_video(video_path, duration, clip_seconds):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise Exception("GEMINI_API_KEY missing in Render.")
+
+    client = genai.Client(api_key=api_key)
+    uploaded = client.files.upload(file=video_path)
+
+    try:
+        for _ in range(120):
+            uploaded = client.files.get(name=uploaded.name)
+            state = uploaded.state.name
+
+            if state == "ACTIVE":
+                break
+            if state == "FAILED":
+                raise Exception("Google video processing failed.")
+            time.sleep(5)
+        else:
+            raise Exception("Video processing timed out.")
+
+        prompt = f"""
+Analyze this complete video, including original audio,
+dialogue, jokes, reactions and visual moments.
+
+Find up to 10 best YouTube Shorts moments.
+
+For EVERY short, select TWO timestamps:
+
+1. hook_start_sec:
+   Start of the most attention-grabbing 4-second moment.
+
+2. main_start_sec:
+   Beginning of the full story or context for that moment.
+
+3. main_end_sec:
+   End of the full interesting moment.
+
+OUTPUT ORDER:
+First play the 4-second hook.
+Immediately after that, play the complete main moment.
+
+The hook must be from the same original video.
+Do not invent anything.
+Choose funny, surprising, emotional or informative moments.
+Avoid boring sections and duplicate moments.
+Do not divide the video into equal intervals.
+
+The main moment must be between 8 and {clip_seconds} seconds.
+The hook must be exactly 4 seconds.
+All timestamps must be within the original video duration.
+
+Video duration: {duration} seconds.
+
+Return ONLY JSON:
+{{
+ "clips": [
+  {{
+   "hook_start_sec": 25.0,
+   "main_start_sec": 18.0,
+   "main_end_sec": 48.0,
+   "reason": "Funny surprising moment",
+   "score": 9
+  }}
+ ]
+}}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=[uploaded, prompt]
+        )
+
+        answer = response.text or ""
+        answer = re.sub(r"```(?:json)?", "", answer)
+        answer = answer.replace("```", "").strip()
+
+        match = re.search(r"\{.*\}", answer, re.DOTALL)
+        if not match:
+            raise Exception("AI did not return valid JSON.")
+
+        data = json.loads(match.group(0))
+        valid = []
+
+        for clip in data.get("clips", []):
+            hook = float(clip["hook_start_sec"])
+            start = float(clip["main_start_sec"])
+            end = float(clip["main_end_sec"])
+
+            if (
+                hook >= 0
+                and hook + 4 <= duration
+                and start >= 0
+                and end > start
+                and end <= duration
+                and 8 <= end - start <= clip_seconds
+                and abs(hook - start) > 0.5
+            ):
+                valid.append(clip)
+
+        valid.sort(
+            key=lambda x: float(x.get("score", 0)),
+            reverse=True
+        )
+
+        if not valid:
+            raise Exception("No suitable hook moments found.")
+
+        return valid[:10]
+
+    finally:
+        try:
+            client.files.delete(name=uploaded.name)
+        except Exception:
+            pass
 
 @app.post("/create-shorts")
 async def create_shorts(
     video: UploadFile = File(...),
     clip_seconds: int = Form(30)
 ):
-    if clip_seconds < 5 or clip_seconds > 180:
-        raise HTTPException(status_code=400, detail="Clip duration must be 5 to 180 seconds")
+    if clip_seconds < 8 or clip_seconds > 180:
+        raise HTTPException(
+            status_code=400,
+            detail="Duration must be 8 to 180 seconds."
+        )
 
     workdir = tempfile.mkdtemp(prefix="shorts_")
 
     try:
-        input_path = os.path.join(workdir, "input_video")
+        input_path = os.path.join(workdir, "input.mp4")
         output_zip = os.path.join(workdir, "shorts.zip")
 
         with open(input_path, "wb") as f:
@@ -55,73 +190,102 @@ async def create_shorts(
                 f.write(chunk)
 
         if os.path.getsize(input_path) == 0:
-            raise Exception("Uploaded video is empty")
+            raise Exception("Uploaded video is empty.")
 
         ffmpeg = get_ffmpeg()
+        duration = get_duration(ffmpeg, input_path)
 
-        probe = subprocess.run(
-            [ffmpeg, "-i", input_path],
-            capture_output=True,
-            text=True,
-            timeout=60
-        )
-
-        info = probe.stderr
-        match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", info)
-
-        if not match:
-            raise Exception("Video duration could not be read. Please upload an MP4 video.")
-
-        hours, minutes, seconds = match.groups()
-        duration = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
-
-        if duration <= 0:
-            raise Exception("Invalid video duration")
-
-        clip_count = 0
+        clips = analyze_video(input_path, duration, clip_seconds)
 
         with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as archive:
-            start = 0
 
-            while start < duration:
-                length = min(clip_seconds, duration - start)
-                clip_count += 1
+            for index, clip in enumerate(clips, 1):
 
-                output_path = os.path.join(
-                    workdir, f"short_{clip_count:02d}.mp4"
+                hook_start = float(clip["hook_start_sec"])
+                main_start = float(clip["main_start_sec"])
+                main_end = float(clip["main_end_sec"])
+
+                hook_file = os.path.join(
+                    workdir, f"hook_{index}.mp4"
                 )
+                main_file = os.path.join(
+                    workdir, f"main_{index}.mp4"
+                )
+                list_file = os.path.join(
+                    workdir, f"list_{index}.txt"
+                )
+                final_file = os.path.join(
+                    workdir, f"short_{index:02d}.mp4"
+                )
+
+                for start, length, output in [
+                    (hook_start, 4, hook_file),
+                    (main_start, main_end - main_start, main_file)
+                ]:
+                    result = subprocess.run(
+                        [
+                            ffmpeg, "-y",
+                            "-ss", str(start),
+                            "-i", input_path,
+                            "-t", str(length),
+                            "-map", "0:v:0",
+                            "-map", "0:a?",
+                            "-c:v", "libx264",
+                            "-preset", "veryfast",
+                            "-crf", "20",
+                            "-c:a", "copy",
+                            "-avoid_negative_ts", "make_zero",
+                            output
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=240
+                    )
+
+                    if result.returncode != 0:
+                        raise Exception(
+                            "Clip creation failed: " +
+                            result.stderr[-1000:]
+                        )
+
+                with open(list_file, "w") as f:
+                    f.write(
+                        "file '" + hook_file + "'\n"
+                    )
+                    f.write(
+                        "file '" + main_file + "'\n"
+                    )
 
                 result = subprocess.run(
                     [
                         ffmpeg, "-y",
-                        "-ss", str(start),
-                        "-i", input_path,
-                        "-t", str(length),
-                        "-map", "0:v:0",
-                        "-map", "0:a?",
+                        "-f", "concat",
+                        "-safe", "0",
+                        "-i", list_file,
                         "-c", "copy",
-                        "-avoid_negative_ts", "make_zero",
                         "-movflags", "+faststart",
-                        output_path
+                        final_file
                     ],
                     capture_output=True,
                     text=True,
-                    timeout=180
+                    timeout=240
                 )
 
-                if result.returncode != 0 or not os.path.exists(output_path):
-                    raise Exception("Clip creation failed: " + result.stderr[-1200:])
+                if result.returncode != 0:
+                    raise Exception(
+                        "Hook joining failed: " +
+                        result.stderr[-1000:]
+                    )
 
-                if os.path.getsize(output_path) == 0:
-                    raise Exception("Created clip is empty")
-
-                archive.write(output_path, arcname=f"short_{clip_count:02d}.mp4")
-                start += length
+                archive.write(
+                    final_file,
+                    arcname=f"short_{index:02d}.mp4"
+                )
 
         return FileResponse(
             output_zip,
             media_type="application/zip",
-            filename="shorts.zip",
+            filename="AI_Hook_Shorts.zip",
             background=BackgroundTask(
                 shutil.rmtree, workdir, ignore_errors=True
             )
@@ -130,4 +294,4 @@ async def create_shorts(
     except Exception as e:
         shutil.rmtree(workdir, ignore_errors=True)
         raise HTTPException(status_code=500, detail=str(e))
-        
+                        
