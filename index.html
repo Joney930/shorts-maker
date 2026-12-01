@@ -48,12 +48,12 @@ video{width:100%;margin-top:12px;border-radius:10px}
 <option value="45">45 Seconds</option>
 <option value="60">60 Seconds</option>
 </select>
-<p>Abhi Backend video ko barabar duration ke clips mein kaatega. AI se interesting moments chunne ki suvidha abhi banani baaki hai.</p>
+<p>AI video ke interesting moments chun kar Shorts banayega.</p>
 </section>
 
 <section class="card">
 <h2>⚙️ Optional Features</h2>
-<p>Sirf wahi feature chunein jo aapko chahiye. Koi bhi feature apne aap apply nahi hoga.</p>
+<p>Sirf wahi feature chunein jo aapko chahiye.</p>
 
 <div class="option">
 <input type="checkbox" id="music">
@@ -80,12 +80,12 @@ video{width:100%;margin-top:12px;border-radius:10px}
 <label for="aiVoice">🎙️ AI Voice</label>
 </div>
 
-<p class="small">Ye optional features abhi development mein hain. Inhe select karne par filhaal apply nahi kiya jayega. Pehle inka backend banana hoga.</p>
+<p class="small">Auto Captions ka backend abhi setup kiya ja raha hai. Baaki optional features bhi abhi development mein hain.</p>
 </section>
 
 <section class="card">
 <h2>©️ Copyright Safety</h2>
-<p>Sirf apne video ya permission wale video upload karein. Original creator ki awaaz aur video ko jaanbujhkar badal kar copyright khatam nahi kiya ja sakta.</p>
+<p>Sirf apne video ya permission wale video upload karein. Original creator ki awaaz aur video ko badal kar copyright khatam nahi kiya ja sakta.</p>
 <div class="option">
 <input type="checkbox" id="rights">
 <label for="rights">Main confirm karta hoon ki mere paas is video ko use aur edit karne ka adhikar hai.</label>
@@ -114,12 +114,11 @@ $("videoFile").addEventListener("change", () => {
  if (!file) return;
 
  if (videoURL) URL.revokeObjectURL(videoURL);
-
  videoURL = URL.createObjectURL(file);
  $("preview").src = videoURL;
  $("preview").hidden = false;
  $("fileName").textContent = file.name;
- $("status").textContent = "Video select ho gaya. Ab Create My Shorts dabayein.";
+ $("status").textContent = "Video select ho gaya.";
 });
 
 $("create").addEventListener("click", async () => {
@@ -135,12 +134,9 @@ $("create").addEventListener("click", async () => {
   return;
  }
 
- const selectedOptional = [
-  "music","effects","captions","format","aiVoice"
- ].some(id => $(id).checked);
-
- if (selectedOptional) {
-  alert("Aapne optional feature select kiya hai. Ye features abhi backend mein available nahi hain. Filhaal sabhi optional boxes uncheck karke original video ke clips banayein.");
+ if ($("music").checked || $("effects").checked ||
+     $("format").checked || $("aiVoice").checked) {
+  alert("Filhaal Background Music, Sound Effects, Format Change aur AI Voice available nahi hain. Inhe OFF rakhein.");
   return;
  }
 
@@ -149,12 +145,13 @@ $("create").addEventListener("click", async () => {
  button.textContent = "Processing...";
 
  $("status").textContent =
- "Video upload ho raha hai. Ismein kuch samay lag sakta hai. Kripya page band na karein.";
+ "Video upload ho raha hai. Kripya page band na karein.";
 
  try {
   const data = new FormData();
   data.append("video", file);
   data.append("clip_seconds", $("duration").value);
+  data.append("captions", $("captions").checked ? "true" : "false");
 
   const response = await fetch(API_URL + "/create-shorts", {
    method: "POST",
@@ -185,14 +182,13 @@ $("create").addEventListener("click", async () => {
   link.remove();
 
   $("status").textContent =
-   "Success! Aapke clips ki ZIP file download ho rahi hai. ZIP ko extract karke Shorts dekhein.";
+   "Success! Aapke Shorts ki ZIP file download ho rahi hai.";
 
   setTimeout(() => URL.revokeObjectURL(downloadURL), 60000);
 
  } catch(error) {
   $("status").textContent =
-   "Error: " + error.message +
-   " Agar server so raha tha, thodi der baad dobara try karein.";
+   "Error: " + error.message;
  } finally {
   button.disabled = false;
   button.textContent = "Create My Shorts";
